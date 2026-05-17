@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PnP Site Template — Upload Counter Workshop
+  ==========================================
+  Erzeugt zwei Artefakte auf einer SharePoint-Site:
+
+    1. Dokumentbibliothek "WorkshopUploads"
+       Ablageort für Test-Uploads. Ohne zusätzliche Felder bewusst minimal.
+
+    2. Liste "UploadCounters"
+       Zähl-Liste mit:
+         - Title         (User-UPN, eindeutig pro Eintrag)
+         - DisplayName   (Anzeigename, nur informativ)
+         - UploadCount   (Zahl, Default 0, keine Dezimalstellen)
+         - LastUpload    (DateTime, Datum + Uhrzeit)
+
+  Anwendung:
+      ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop
+
+  Token-Hinweis: Die Library- und Listennamen sind über Parameter im
+  Apply-Skript überschreibbar; das Template selbst bleibt unverändert
+  und nutzt PnP-Provisioning-Engine-Parameter ({parameter:LibraryTitle},
+  {parameter:CounterListTitle}).
+-->
+<pnp:Provisioning xmlns:pnp="http://schemas.dev.office.com/PnP/2022/09/ProvisioningSchema">
+  <pnp:Preferences Generator="upload-counter-function workshop sample" />
+  <pnp:Templates ID="CONTAINER-UPLOAD-COUNTER">
+    <pnp:ProvisioningTemplate ID="UPLOAD-COUNTER" Version="1" BaseSiteTemplate="GROUP#0">
+
+      <pnp:Lists>
+
+        <!-- ========== Dokumentbibliothek ========== -->
+        <pnp:ListInstance
+            Title="{parameter:LibraryTitle}"
+            Description="Workshop-Bibliothek: Datei-Uploads triggern den Upload-Counter."
+            DocumentTemplate="{site}/{parameter:LibraryTitle}/Forms/template.dotx"
+            TemplateType="101"
+            Url="{parameter:LibraryTitle}"
+            EnableVersioning="true"
+            MinorVersionLimit="0"
+            MaxVersionLimit="50"
+            OnQuickLaunch="true">
+        </pnp:ListInstance>
+
+        <!-- ========== Counter-Liste ========== -->
+        <pnp:ListInstance
+            Title="{parameter:CounterListTitle}"
+            Description="Pro Benutzer (UPN) wird die Anzahl der Uploads in {parameter:LibraryTitle} gezählt."
+            TemplateType="100"
+            Url="Lists/{parameter:CounterListTitle}"
+            EnableVersioning="true"
+            MaxVersionLimit="50"
+            OnQuickLaunch="true">
+
+          <pnp:Fields>
+            <Field
+                ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F11}"
+                Name="DisplayName"
+                DisplayName="Anzeigename"
+                Type="Text"
+                MaxLength="255"
+                Required="FALSE"
+                Group="Workshop" />
+
+            <Field
+                ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F12}"
+                Name="UploadCount"
+                DisplayName="Upload-Zähler"
+                Type="Number"
+                Decimals="0"
+                Min="0"
+                Required="TRUE"
+                Default="0"
+                Group="Workshop" />
+
+            <Field
+                ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F13}"
+                Name="LastUpload"
+                DisplayName="Letzter Upload"
+                Type="DateTime"
+                Format="DateTime"
+                Required="FALSE"
+                Group="Workshop" />
+          </pnp:Fields>
+
+          <pnp:FieldRefs>
+            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F11}" Name="DisplayName" />
+            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F12}" Name="UploadCount" />
+            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F13}" Name="LastUpload" />
+          </pnp:FieldRefs>
+
+          <pnp:Views>
+            <View Name="AlleUploader"
+                  DisplayName="Alle Uploader"
+                  Type="HTML"
+                  DefaultView="TRUE"
+                  BaseViewID="1"
+                  RowLimit="100">
+              <ViewFields>
+                <FieldRef Name="Title" />
+                <FieldRef Name="DisplayName" />
+                <FieldRef Name="UploadCount" />
+                <FieldRef Name="LastUpload" />
+              </ViewFields>
+              <Query>
+                <OrderBy>
+                  <FieldRef Name="UploadCount" Ascending="FALSE" />
+                </OrderBy>
+              </Query>
+            </View>
+          </pnp:Views>
+
+        </pnp:ListInstance>
+
+      </pnp:Lists>
+
+    </pnp:ProvisioningTemplate>
+  </pnp:Templates>
+</pnp:Provisioning>

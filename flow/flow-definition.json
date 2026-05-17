@@ -1,0 +1,59 @@
+{
+  "_comment": "Referenz-Definition fuer den Power-Automate-Flow 'WorkshopUploads -> FlowEndpoint'. In Power Automate als Vorlage importierbar; Site, Library, Function-URL und Function-Key muessen angepasst werden.",
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      },
+      "FunctionUrl": {
+        "type": "String",
+        "defaultValue": "https://<function-app>.azurewebsites.net/api/FlowEndpoint?code=<function-key>"
+      },
+      "SiteAddress": {
+        "type": "String",
+        "defaultValue": "https://contoso.sharepoint.com/sites/workshop"
+      },
+      "LibraryName": {
+        "type": "String",
+        "defaultValue": "WorkshopUploads"
+      }
+    },
+    "triggers": {
+      "When_a_file_is_created_(properties_only)": {
+        "type": "OpenApiConnection",
+        "inputs": {
+          "host": {
+            "connectionName": "shared_sharepointonline",
+            "operationId": "OnNewFile",
+            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+          },
+          "parameters": {
+            "dataset": "@parameters('SiteAddress')",
+            "table":   "@parameters('LibraryName')"
+          }
+        },
+        "recurrence": { "frequency": "Minute", "interval": 1 },
+        "splitOn": "@triggerOutputs()?['body/value']"
+      }
+    },
+    "actions": {
+      "POST_to_FlowEndpoint": {
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "@parameters('FunctionUrl')",
+          "headers": { "Content-Type": "application/json" },
+          "body": {
+            "userUpn":         "@triggerOutputs()?['body/Author/Email']",
+            "userDisplayName": "@triggerOutputs()?['body/Author/DisplayName']",
+            "uploadTime":      "@triggerOutputs()?['body/Created']"
+          }
+        },
+        "runAfter": {}
+      }
+    }
+  }
+}

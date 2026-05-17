@@ -1,0 +1,23 @@
+# Azure / Functions
+local.settings.json
+bin/
+obj/
+.azurefunctions/
+
+# Python (Slide-Generator)
+.venv/
+__pycache__/
+*.pyc
+
+# Deployment-Artefakte
+infra/.deployment-output.json
+
+# Trainer-internes Material (Mailtexte, Sprechernotizen, Hausaufgaben-Drafts).
+# Wird in einem separaten privaten Repo versioniert, NICHT in der oeffentlichen
+# Sample-Veroeffentlichung. Vor 'git add .' bitte einmal pruefen, dass nichts
+# Privates leakt — z. B. mit:  git status --ignored
+docs/_internal/
+
+# OS
+.DS_Store
+Thumbs.db
