@@ -33,6 +33,35 @@
 | `Microsoft.Graph` (PS)  | 2.x     | `Install-Module Microsoft.Graph -Scope CurrentUser`    |
 | Azure Functions Core Tools | 4.x  | nur für `func azure functionapp publish` (Schritt 4)   |
 
+### Installation der Nicht-PowerShell-Tools
+
+Falls Azure CLI oder Functions Core Tools noch fehlen — die jeweils plattform-typische Variante reicht:
+
+```pwsh
+# Windows (Windows Terminal / PowerShell 7)
+winget install --id Microsoft.AzureCLI -e
+winget install --id Microsoft.Azure.FunctionsCoreTools -e
+```
+
+```bash
+# macOS (Homebrew)
+brew install azure-cli
+brew tap azure/functions && brew install azure-functions-core-tools@4
+```
+
+```bash
+# Linux (Debian/Ubuntu)
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+curl https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > microsoft.gpg
+sudo mv microsoft.gpg /etc/apt/trusted.gpg.d/
+sudo sh -c 'echo "deb [arch=amd64] https://packages.microsoft.com/repos/microsoft-debian-$(lsb_release -cs)-prod $(lsb_release -cs) main" > /etc/apt/sources.list.d/dotnetdev.list'
+sudo apt update && sudo apt install azure-functions-core-tools-4
+```
+
+> **Hinweis:** Die offizielle Microsoft-Doku ([Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), [Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local)) hat darüber hinaus eine MSI-Variante (Windows), .pkg (macOS) und alternative Distros-Pakete (RHEL/SUSE) — falls Du keinen Paketmanager nutzen kannst oder willst.
+
+Nach der Installation einmal neue PowerShell-Session öffnen, dann mit `az --version` und `func --version` verifizieren.
+
 **Berechtigungen**
 - Azure: Contributor + User Access Administrator auf der Subscription (für Role-Assignments).
 - M365: Site Owner auf der Workshop-Site, Tenant-Admin **einmalig** für `Sites.Selected`-Consent.

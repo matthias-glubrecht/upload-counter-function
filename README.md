@@ -108,6 +108,7 @@ upload-counter-function/
 | ---------------------------------------- | ------------------- | -------------------------------------------------- |
 | PowerShell                               | 7.4+                | Skripte ausführen                                  |
 | Azure CLI                                | 2.60+               | Azure-Ressourcen anlegen                           |
+| Azure Functions Core Tools               | 4.x                 | `func azure functionapp publish` (Deployment)      |
 | `PnP.PowerShell`                         | 3.0+                | SharePoint provisionieren / Webhook registrieren (PS 7.4+ erforderlich) |
 | `Microsoft.Graph` PS-Modul               | 2.x                 | MI-Berechtigungen via Graph setzen                 |
 | `Az.Accounts`, `Az.Resources`, `Az.Storage` | 2.x              | Storage-Operationen aus Skripten                   |
@@ -115,7 +116,31 @@ upload-counter-function/
 | SharePoint-Site                          | Site Owner          | Provisioning + Webhook-Registrierung               |
 | Microsoft-365-Tenant                     | Global Admin (1×)   | Einmaliger Admin-Consent für `Sites.Selected`      |
 
-> **Hinweis:** Das Sample ist bewusst **ohne lokales Debugging** (keine Func-Core-Tools) konzipiert — wir deployen direkt nach Azure und nutzen Application Insights für Diagnose. Das spiegelt den realen DevOps-Workflow vieler Cloud-Teams wider.
+**PowerShell-Module** installieren (einmalig, in PS 7.4+):
+
+```pwsh
+Install-Module PnP.PowerShell, Microsoft.Graph, Az.Accounts, Az.Resources, Az.Storage -Scope CurrentUser
+```
+
+**Azure CLI und Azure Functions Core Tools** installieren (falls noch nicht vorhanden):
+
+```pwsh
+# Windows
+winget install --id Microsoft.AzureCLI -e
+winget install --id Microsoft.Azure.FunctionsCoreTools -e
+
+# macOS
+brew install azure-cli
+brew tap azure/functions && brew install azure-functions-core-tools@4
+
+# Linux (Debian/Ubuntu)
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+# Functions Core Tools auf Linux: siehe Lab-Anleitung (mehrstufige apt-Setup-Befehle)
+```
+
+Details + alternative Installationspfade in [docs/lab-anleitung.md](docs/lab-anleitung.md#installation-der-nicht-powershell-tools).
+
+> **Didaktischer Hinweis:** Das Sample verzichtet bewusst auf eine **lokale Debug-Session** der Function (kein `func start`-Workflow im Lab). Wir deployen direkt nach Azure und nutzen Application Insights für Diagnose — das spiegelt den realen DevOps-Workflow vieler Cloud-Teams wider. Die Functions Core Tools werden trotzdem benötigt, weil `func azure functionapp publish` das Deployment-Werkzeug ist.
 
 ## Loslegen
 
