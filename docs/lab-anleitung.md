@@ -66,6 +66,17 @@ Nach der Installation einmal neue PowerShell-Session öffnen, dann mit `az --ver
 - Azure: Contributor + User Access Administrator auf der Subscription (für Role-Assignments).
 - M365: Site Owner auf der Workshop-Site, Tenant-Admin **einmalig** für `Sites.Selected`-Consent.
 
+**PnP Interactive Login (wichtig für Schritte 1 und 5)**
+- Für `Connect-PnPOnline -Interactive` brauchst du eine eigene Entra App-Registration (Public Client, Redirect `http://localhost`) und ihre `ClientId`.
+- Einmalig pro Tenant anlegen (mit Tenant-Admin):
+    ```pwsh
+    Register-PnPEntraIDAppForInteractiveLogin `
+            -ApplicationName 'PnP-Workshop' `
+            -Tenant '<tenant>.onmicrosoft.com' `
+            -Interactive
+    ```
+- Die ausgegebene `ClientId` in Schritt 1 (`apply-template.ps1`) und Schritt 5 (`register-sp-webhook.ps1`) verwenden.
+
 ## 1. SharePoint-Site provisionieren
 
 Wir legen eine Document Library `WorkshopUploads` und eine Counter-Liste `UploadCounters` an.
@@ -74,7 +85,8 @@ Wir legen eine Document Library `WorkshopUploads` und eine Counter-Liste `Upload
 cd .\provisioning
 
 ./apply-template.ps1 `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop
+    -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    -ClientId 11111111-2222-3333-4444-555555555555
 ```
 
 **Verifikation:** Browser → Site öffnen → Bibliothek + Liste sind im linken Navigationsbereich sichtbar. Die Liste hat die Spalten `Title` (UPN), `DisplayName`, `UploadCount`, `LastUpload`.
@@ -152,6 +164,7 @@ cd ..\..\infra
 
 ./register-sp-webhook.ps1 `
     -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    -ClientId 11111111-2222-3333-4444-555555555555 `
     -FunctionAppName func-wsupld-<hash> `
     -ResourceGroup rg-workshop
 ```

@@ -150,7 +150,7 @@ Schnellüberblick:
 
 1. **Provisionieren:** SharePoint-Library + Counter-Liste anlegen
    ```pwsh
-   ./provisioning/apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop
+    ./provisioning/apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop -ClientId <entra-app-client-id>
    ```
 2. **Azure deployen:** Function App + Storage + Managed Identity
    ```pwsh
@@ -162,7 +162,7 @@ Schnellüberblick:
    ```
 4. **Subscription registrieren** (eine der Varianten wählen oder alle drei probieren):
    ```pwsh
-   ./infra/register-sp-webhook.ps1 -SiteUrl <url> -LibraryName WorkshopUploads -FunctionAppName <name>
+    ./infra/register-sp-webhook.ps1 -SiteUrl <url> -LibraryName WorkshopUploads -ClientId <entra-app-client-id> -FunctionAppName <name>
    ```
 5. **Testen:** Datei in `WorkshopUploads` hochladen → Counter in `UploadCounters` beobachten.
 

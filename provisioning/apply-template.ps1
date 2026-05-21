@@ -14,6 +14,16 @@
 .PARAMETER SiteUrl
     Vollständige URL der Ziel-SharePoint-Site (z.B. https://contoso.sharepoint.com/sites/workshop).
 
+.PARAMETER ClientId
+    Application (Client) ID einer Entra-App-Reg im Tenant, die als Public Client
+    konfiguriert ist (Redirect-URI http://localhost). Pflicht seit PnP.PowerShell 2.12+,
+    weil die eingebaute "PnP Management Shell"-Multi-Tenant-App von Microsoft
+    deaktiviert wurde.
+    Tipp: Einmalig in der eigenen Sitzung anlegen mit
+        Register-PnPEntraIDAppForInteractiveLogin -ApplicationName 'PnP-Workshop' -Tenant '<tenant>.onmicrosoft.com'
+    Das Cmdlet legt die App-Reg an, vergibt Sites.FullControl.All (delegated) und
+    gibt die ClientId zurück.
+
 .PARAMETER LibraryTitle
     Anzeigename der Dokumentbibliothek. Default: "WorkshopUploads".
     Dieser Wert muss später als App Setting "LibraryName" in der Function App gesetzt werden.
@@ -23,10 +33,12 @@
     Dieser Wert muss später als App Setting "CounterListName" in der Function App gesetzt werden.
 
 .EXAMPLE
-    ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop
+    ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+                        -ClientId 11111111-2222-3333-4444-555555555555
 
 .EXAMPLE
     ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/team42 `
+                        -ClientId 11111111-2222-3333-4444-555555555555 `
                         -LibraryTitle "Vertragsdokumente" `
                         -CounterListTitle "VertragsUploadStats"
 #>
@@ -34,6 +46,9 @@
 param(
     [Parameter(Mandatory = $true)]
     [string] $SiteUrl,
+
+    [Parameter(Mandatory = $true)]
+    [string] $ClientId,
 
     [Parameter()]
     [string] $LibraryTitle = "WorkshopUploads",
@@ -52,8 +67,9 @@ Import-Module PnP.PowerShell -ErrorAction Stop
 
 # --- Connect -----------------------------------------------------------------
 Write-Host "Verbinde mit $SiteUrl ..." -ForegroundColor Cyan
-# -Interactive öffnet Browser-Popup; für PnP.PowerShell 3.x in PS 7.4+ erforderlich
-Connect-PnPOnline -Url $SiteUrl -Interactive -ErrorAction Stop
+# -Interactive öffnet Browser-Popup; -ClientId zwingend seit PnP.PowerShell 2.12+
+# (eigene Entra-App-Reg, Public Client, Redirect-URI http://localhost).
+Connect-PnPOnline -Url $SiteUrl -Interactive -ClientId $ClientId -ErrorAction Stop
 
 # --- Template-Pfad -----------------------------------------------------------
 $templatePath = Join-Path $PSScriptRoot 'site-template.xml'

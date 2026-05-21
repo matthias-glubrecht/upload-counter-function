@@ -24,8 +24,13 @@
 .PARAMETER ResourceGroup
     Resource Group der Function App (zum Auslesen des clientState aus den App Settings).
 
+.PARAMETER ClientId
+    Application (Client) ID einer Entra-App-Reg fuer interaktives PnP-Login
+    (Public Client mit Redirect-URI http://localhost).
+
 .EXAMPLE
     ./register-sp-webhook.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+                              -ClientId 11111111-2222-3333-4444-555555555555 `
                               -FunctionAppName func-wsupld-abc123 `
                               -ResourceGroup rg-workshop
 #>
@@ -33,6 +38,7 @@
 param(
     [Parameter(Mandatory = $true)] [string] $SiteUrl,
     [Parameter()] [string] $LibraryName     = "WorkshopUploads",
+    [Parameter(Mandatory = $true)] [string] $ClientId,
     [Parameter(Mandatory = $true)] [string] $FunctionAppName,
     [Parameter(Mandatory = $true)] [string] $ResourceGroup
 )
@@ -60,7 +66,7 @@ Write-Ok "NotificationUrl: $notificationUrl"
 
 # --- Library-ID ermitteln ----------------------------------------------------
 Write-Step "Verbinde mit $SiteUrl ..."
-Connect-PnPOnline -Url $SiteUrl -Interactive -ErrorAction Stop
+Connect-PnPOnline -Url $SiteUrl -Interactive -ClientId $ClientId -ErrorAction Stop
 $list = Get-PnPList -Identity $LibraryName -ErrorAction Stop
 if (-not $list) { throw "Bibliothek '$LibraryName' nicht gefunden." }
 
