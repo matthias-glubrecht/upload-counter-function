@@ -36,35 +36,66 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 #   notes   — Speaker Notes für den Trainer (Stichpunkte, keine Fließtexte).
 #             Sprachregelung aus docs/_internal/trainer-notes.md eingearbeitet.
 SLIDES = [
-    # 1. Upload Counter Function (Title-Slide)
+    # 1. Title-Slide
     {
-        "title": "Upload Counter Function",
+        "title": "Developer Workshop: Azure & Microsoft 365",
         "bullets": [
-            "Workshop-Sample für SharePoint-on-prem Devs",
-            "Brückenschlag in die M365-/Azure-Welt",
-            "PowerShell + PnP.PowerShell + Managed Identity",
+            "Code, Identität, Berechtigungen",
+            "Eigenen Code in Azure ausführen, der Zugriff auf M365 braucht",
+            "App-Registration vs. Managed Identity · OAuth-Token · SharePoint-Zugriff",
+            "Durchgehendes Beispiel: eine Upload-Counter-Function",
         ],
         "notes": [
             "Begrüßung, kurze Vorstellungsrunde — Hintergrund jedes Teilnehmers (SP-Version, Cloud-Erfahrung).",
+            "Worum es WIRKLICH geht: Ihr sollt lernen, eigenen Code in Azure auszuführen, der bestimmte Berechtigungen braucht — und wie ihr dabei vorgeht. Das ist die transferierbare Kern-Kompetenz, nicht ein einzelnes Sample.",
+            "Die drei roten Fäden: (1) Welche Identität führt meinen Code aus — App-Registration mit Secret/Zertifikat oder Managed Identity? (2) Wie kommt mein Code an ein OAuth-Token und wo kommt das her? (3) Wie greife ich damit least-privilege auf SharePoint Online zu?",
             "Tagesablauf: 5 Module Vormittag (Theorie + Demo), 3 Module Nachmittag (Hands-On).",
             "Erwartungssetzung: Kein Production-Code, sondern Denkmuster-Übersetzung on-prem -> Cloud.",
+            "Das Upload-Counter-Sample ist unser durchgehendes Beispiel — konkret genug zum Anfassen, aber die Muster (Identität, Token, Permissions) gelten für JEDEN Azure-Code, der auf M365 zugreift.",
             "PnP.PowerShell-Brücke betonen: Werkzeug bleibt, Kontext ändert sich.",
         ],
     },
 
-    # 2. Was wir bauen
+    # 2. Was ihr mitnehmt (Lernziele)
     {
-        "title": "Was wir bauen",
+        "title": "Was ihr mitnehmt",
         "bullets": [
+            "Eigenen Code in Azure ausführen, der Berechtigungen braucht — der Standard-Weg",
+            "Identität wählen: App-Registration (Secret/Zertifikat) vs. Managed Identity",
+            "Verstehen, wie euer Code an ein OAuth-Token kommt und wo es herkommt",
+            "Least-Privilege-Zugriff auf SharePoint Online (Sites.Selected statt FullControl)",
+            "Einordnen, wo SPFx-Web-Parts ihre Berechtigungen deklarieren",
+            "Transferierbar auf JEDEN Azure-Workload mit M365-Zugriff — nicht nur unser Beispiel",
+        ],
+        "notes": [
+            "Diese Folie setzt die Erwartung: Es geht um übertragbare Muster, nicht um ein einzelnes Sample. Wer das hier verstanden hat, kann danach jeden eigenen Azure-Code bauen, der auf M365 zugreift.",
+            "Lernziel 1 — eigener Code in Azure: Der Normalfall, in den die Teilnehmer laufen werden — eine Function, ein Worker, ein Script in Azure, das 'irgendwas' in M365 tun soll und dafür Rechte braucht. Wir zeigen den sauberen Standard-Weg.",
+            "Lernziel 2 — Identitätswahl: Die erste Architektur-Entscheidung. App-Registration mit Client-Secret/Zertifikat (überall nutzbar, aber Secret-Management) vs. Managed Identity (nur für Azure-gehostete Workloads, dafür kein Secret). Wir machen die Entscheidung explizit.",
+            "Lernziel 3 — Token-Herkunft: Viele Devs behandeln OAuth-Token als Magie. Wir machen sichtbar, WO das Token herkommt (Token-Endpoint bzw. lokaler IMDS-Endpoint bei MI) und WAS drinsteht (JWT-Claims).",
+            "Lernziel 4 — Least-Privilege auf SPO: Sites.Selected + site-spezifische Permission statt Sites.FullControl.All. Das ist das konkrete SharePoint-Online-Permission-Modell, das die meisten zum ersten Mal sehen.",
+            "Lernziel 5 — SPFx-Einordnung: Wo deklariert ein SPFx-Web-Part eigentlich seine API-Berechtigungen? Antwort kommt später im Auth-Block — hier nur als Lernziel ankündigen, damit SPFx-Devs wissen, dass ihr Kontext vorkommt.",
+            "Lernziel 6 — Transfer: Immer wieder betonen — das Upload-Counter-Beispiel ist Mittel zum Zweck. Die Muster gelten für Logic Apps, Worker, CI-Pipelines, andere Clouds.",
+        ],
+    },
+
+    # 3. Unser Beispiel-Szenario
+    {
+        "title": "Unser Beispiel-Szenario",
+        "bullets": [
+            "Durchgehendes Beispiel: eine Upload-Counter-Function",
             "Datei-Upload in einer SP-Bibliothek",
             "→ Azure Function reagiert (3 Trigger-Varianten)",
             "→ Counter pro Uploader in einer SP-Liste",
             "Alles konfigurierbar (Library, Liste, Site via App Settings)",
+            "Der Use-Case ist klein — die Muster dahinter sind universell",
         ],
         "notes": [
+            "WICHTIG zur Rahmung: Das hier ist UNSER konkretes Beispiel, an dem wir die Muster zeigen — nicht der Star der Show. Der Star sind Identität, Token und Permissions.",
             "Szenario malen: Datei in 'WorkshopUploads' -> Function reagiert -> SP-Liste 'UploadCounters' wird inkrementiert.",
+            "Warum dieses Szenario? Es ist klein genug, um in einem Tag durchzuspielen, braucht aber GENAU die Bausteine, um die es geht: eine Identität für den Code, ein Token, einen least-privilege-Zugriff auf SharePoint.",
             "3 Trigger-Varianten = derselbe Use-Case aus 3 Welten.",
             "Library / Liste / Site sind App Settings — Variabilität zum Selbstausprobieren.",
+            "Transfer-Satz: 'Tauscht in Gedanken den Upload-Counter gegen euren echten Use-Case aus — das Auth- und Permission-Gerüst bleibt identisch.'",
         ],
     },
 
@@ -538,7 +569,7 @@ SLIDES = [
             "Schritt 2: Sitecollections laden (Scope Sites.Read.All)",
             "Was passiert ohne Admin-Consent? → App generiert Admin-Consent-URL in-app",
             "Beobachtet: Sites-Liste filtert sich nach EUREN tatsächlichen Rechten",
-            "Source-Code: c:\\source\\glubrecht.net\\Demo-SPA\\ (Trainer-lokal)",
+            "Source-Code: c:\\source\\BG-Phoenics\\Workshop\\demo-spa\\ (Trainer-lokal)",
         ],
         "notes": [
             "MODUS-WECHSEL: Vom Vortrag in die Demo. Kurze Ansage: 'Alle Laptops auf, URL eintippen, ich nehme euch in 6 Schritten mit.' 5-10 Minuten einplanen.",
@@ -553,7 +584,34 @@ SLIDES = [
             "Trainer-Fallback: Im glubrecht.net-Tenant (notforsale.onmicrosoft.com) hat der Trainer-Account bereits Admin-Consent für die App. Wenn fremde Tenants nicht funktionieren, mit dem Trainer-Account einloggen und Sites-Liste vorzeigen.",
             "Falls Admin-Consent gar nicht möglich (Tenant-Politik, strenger Compliance-Modus): TROTZDEM Lerneffekt. Zeige nur den Fehler-Pfad und die generierte Admin-Consent-URL. Pointe: 'Genau diese Hürde ist Teil des Sicherheitsmodells — kein Bug, sondern Feature.'",
             "Code zeigen (optional): Devtools öffnen → Sources → app.js — ~150 Zeilen, drei Hauptfunktionen (initialize, signIn, loadSites). Vergleich: Unser Workshop-Sample hat 6 Functions + Module — größer, weil app-only-Lifecycle + Event-Handling + Permission-Setup-Scripts.",
-            "Übergangs-Satz zur nächsten Folie: 'Jetzt habt ihr delegated live gesehen. Im Workshop-Sample machen wir application-only — und da brauchen wir ein neues Werkzeug, das uns das Secret abnimmt. Das ist Managed Identity.'",
+            "Übergangs-Satz zur nächsten Folie: 'Bevor wir zu Managed Identity kommen — ein kurzer Blick auf SPFx. Auch dort geht es um Berechtigungen, aber an einer ganz anderen Stelle deklariert.'",
+        ],
+    },
+
+    # 24b. SPFx-Web-Parts — Permissions im Manifest
+    {
+        "title": "SPFx-Web-Parts — Berechtigungen im Manifest deklarieren",
+        "bullets": [
+            "SPFx-Web-Parts laufen im BROWSER des Users → immer delegated",
+            "API-Berechtigungen werden im Paket DEKLARIERT, nicht im Code geholt",
+            "   → package-solution.json: webApiPermissionRequests (resource + scope)",
+            "Tenant-Admin gibt zentral frei: SP-Admin-Center → 'API access'",
+            "Token-Bezug zur Laufzeit: AadHttpClient / MSGraphClient (MSAL im Hintergrund)",
+            "Geteilte Identität: 'SharePoint Online Client Extensibility Web Application Principal'",
+            "   → EINE App-Reg für ALLE SPFx-Lösungen im Tenant, tenant-weit",
+            "Kontrast zum Sample: dedizierte App-Reg/MI + Sites.Selected, app-only, pro Site",
+        ],
+        "notes": [
+            "Warum diese Folie? Die Frage 'und wo geben SPFx-Web-Parts ihre Berechtigungen an?' kommt fast immer — und sie ist berechtigt, weil SPFx der vertraute Boden für genau diese Zielgruppe ist. Diese Folie verankert das neue Wissen (delegated vs. app-only, Permission-Deklaration) im bekannten SPFx-Kontext.",
+            "SPFx = delegated, immer: Ein Web-Part rendert im Browser des angemeldeten Users. Es gibt also IMMER einen User-Kontext — damit ist SPFx per Definition delegated. Das ist das client-seitige Gegenstück zur Browser-Demo, die ihr gerade gesehen habt.",
+            "Der Kern-Unterschied zum Function-Code: Bei der Function holt euer CODE das Token (per MI / Client-Credentials). Bei SPFx holt nicht euer Code das Token — ihr DEKLARIERT nur, welche API-Permissions ihr braucht, und die SPFx-Runtime (AadHttpClient/MSGraphClient) besorgt das delegated Token zur Laufzeit über MSAL. Ihr seht das Token meist gar nicht.",
+            "Wo deklariert man das? In config/package-solution.json, im Abschnitt 'webApiPermissionRequests' — eine Liste aus { resource, scope }, z.B. resource 'Microsoft Graph' + scope 'User.Read.All', oder resource 'SharePoint' + scope 'Sites.Read.All'. Beim Build landet das im .sppkg-Paket. WICHTIG: Das ist eine ANFRAGE, keine Gewährung.",
+            "Zentrale Admin-Freigabe: Nach dem Upload des .sppkg in den App-Katalog muss ein Tenant-Admin die angefragten Permissions GENEHMIGEN — im SharePoint-Admin-Center unter 'Advanced → API access' (früher: 'API management'). Erst danach funktioniert der API-Call. Das ist bewusst zentralisiert: ein Admin entscheidet tenant-weit, nicht jeder Entwickler.",
+            "Die geteilte Identität — wichtiger Stolperstein: Alle SPFx-Lösungen im Tenant teilen sich EINE einzige App-Registration, den 'SharePoint Online Client Extensibility Web Application Principal'. Die genehmigten Permissions hängen also an dieser EINEN geteilten Identität, nicht pro Web-Part. Konsequenz: Genehmigt der Admin 'Sites.Read.All' für Web-Part A, kann theoretisch auch Web-Part B dieses Token bekommen. Das ist ein bewusster Trade-off von SPFx (Einfachheit vs. Granularität) — und ein guter Kontrast zu unserem Sample.",
+            "On-prem-Brücke (Kernpunkt): SPFx gab es on-premises auch (SP 2016/2019), ABER dieses Deklarieren von API-Permissions gegen AAD-gesicherte APIs im Manifest plus zentrale Admin-Freigabe gab es so NICHT — on-prem gab es kein Entra ID, keine webApiPermissionRequests, kein API-access-Center. Wer von on-prem-SPFx kommt, trifft hier auf etwas echt Neues. Genau dieser Schritt ist Cloud-only.",
+            "Kontrast zum Workshop-Sample sauber ziehen: SPFx = delegated, geteilte tenant-weite App-Reg, Permission im Manifest deklariert, Token von der Runtime besorgt, läuft im Browser. Unser Sample = app-only, dedizierte eigene Identität (Managed Identity), Sites.Selected pro Site, Token vom eigenen Code geholt, läuft im Hintergrund ohne User. Beide Lösungen 'greifen auf SPO zu' — aber an völlig verschiedenen Stellen im Auth-Modell.",
+            "Roter Faden bis hierher: delegated im Browser (SPA-Demo) → delegated mit Permission-Deklaration (SPFx-Manifest) → gleich app-only mit eigener Identität (Managed Identity). Drei Stufen, steigende Autonomie des Codes.",
+            "Übergang zur nächsten Folie: 'Bei SPFx besorgt die Runtime das Token. Bei unserer Function gibt es keine Runtime und keinen User, der das für uns tut — unser Code muss sich selbst ausweisen. Genau dafür ist Managed Identity da.'",
         ],
     },
 
@@ -779,7 +837,7 @@ SLIDES = [
     {
         "title": "Vielen Dank!",
         "bullets": [
-            "Repo: BG-Phoenics/upload-counter-function/",
+            "Repo: BG-Phoenics/Workshop/upload-counter-function/",
             "Lab: docs/lab-anleitung.md",
             "Architektur: docs/architektur.md",
             "Fragen?",
@@ -827,7 +885,7 @@ FOOTER_FONT_SIZE  = Pt(10)
 
 FONT_TITLE        = "Segoe UI Semibold"
 FONT_BODY         = "Segoe UI"
-WORKSHOP_LABEL    = "Upload Counter Function · Workshop 2026"
+WORKSHOP_LABEL    = "Developer Workshop: Azure & M365 · 2026"
 
 BULLET_GLYPH      = "▸"
 SUB_PREFIX_HINTS  = ("→", " ", "\t")
