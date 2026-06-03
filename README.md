@@ -72,9 +72,7 @@ upload-counter-function/
 │   ├── lab-anleitung.md                     # Schritt-für-Schritt-Lab (Hauptdokument)
 │   ├── architektur.md                       # Vertiefte Architektur + Sequenzdiagramme
 │   ├── portal-walkthrough.md                # Setup im Azure Portal (Alternative zu Skripten)
-│   ├── lab-enrichment.md                    # Optionale Live-Coding-Erweiterung (Graph-Lookup)
-│   ├── slides.pptx                          # Workshop-Slides (PowerPoint)
-│   └── build-slides.py                      # Reproduzierbarer Slide-Generator (python-pptx)
+│   └── lab-enrichment.md                    # Optionale Live-Coding-Erweiterung (Graph-Lookup)
 ├── infra/
 │   ├── deploy.ps1                           # Az-CLI: RG, Storage, Function App, MI, Queue, Table
 │   ├── grant-sites-selected.ps1             # MI auf eine Site berechtigen (Best Practice)

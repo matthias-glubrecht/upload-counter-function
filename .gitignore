@@ -13,10 +13,9 @@ __pycache__/
 infra/.deployment-output.json
 
 # Trainer-internes Material (Mailtexte, Sprechernotizen, Hausaufgaben-Drafts).
-# Wird in einem separaten privaten Repo versioniert, NICHT in der oeffentlichen
-# Sample-Veroeffentlichung. Vor 'git add .' bitte einmal pruefen, dass nichts
-# Privates leakt — z. B. mit:  git status --ignored
-docs/_internal/
+# Liegt seit dem Verzeichnis-Umbau ausserhalb dieses Repos unter
+# ..\_internal (eigenes privates Repo upload-counter-function-trainer),
+# wird also gar nicht mehr von diesem Repo erfasst.
 
 # OS
 .DS_Store
