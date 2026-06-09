@@ -5,13 +5,13 @@
 .DESCRIPTION
     Erzeugt idempotent (mehrfaches Ausführen aktualisiert, statt zu fehlschlagen):
       - Resource Group
-      - Storage Account             (für Function App Runtime + Queue + Table)
+      - Storage Account             (für Function App Runtime + Queue + Blob)
       - Application Insights
       - Function App                (PowerShell 7.4, Linux, Consumption Y1)
       - System-Assigned Managed Identity an der Function App
       - Storage Queue               "upload-events"
-      - Storage Table               "WebhookState"
-      - App Settings                (SiteUrl, LibraryName, CounterListName, ClientStates, StorageConn)
+      - Blob Container              "state" (ChangeToken-Persistenz)
+      - App Settings                (SiteUrl, LibraryName, CounterListName, ClientStates, UploadEventsQueue)
 
     Nutzt ausschließlich Azure CLI (kein Bicep) — bewusst imperativ gehalten,
     damit Workshop-Teilnehmer:innen jeden Schritt einzeln nachvollziehen können.
@@ -38,7 +38,7 @@
 
 .EXAMPLE
     ./deploy.ps1 -ResourceGroup rg-workshop -Location westeurope -BaseName wsupld `
-                 -SiteUrl https://contoso.sharepoint.com/sites/workshop
+                 -SiteUrl https://notforsale.sharepoint.com/sites/workshop
 #>
 [CmdletBinding()]
 param(
@@ -113,7 +113,7 @@ $storageConn = az storage account show-connection-string `
                   --resource-group $ResourceGroup `
                   --query connectionString -o tsv
 
-# --- Queue + Table -----------------------------------------------------------
+# --- Queue + Blob ------------------------------------------------------------
 Write-Step "Storage Queue 'upload-events' ..."
 az storage queue create `
     --name "upload-events" `
@@ -121,12 +121,15 @@ az storage queue create `
     --output none
 Write-Ok "Queue bereit"
 
-Write-Step "Storage Table 'WebhookState' ..."
-az storage table create `
-    --name "WebhookState" `
+# ChangeToken-Persistenz laeuft ueber ein Blob-Output-Binding (state/changetoken.txt).
+# Das Binding wuerde den Container beim ersten Schreiben automatisch anlegen; wir
+# erstellen ihn hier dennoch explizit, damit die Infrastruktur vollstaendig sichtbar ist.
+Write-Step "Blob Container 'state' (ChangeToken-Persistenz) ..."
+az storage container create `
+    --name "state" `
     --connection-string $storageConn `
     --output none
-Write-Ok "Table bereit"
+Write-Ok "Blob Container bereit"
 
 # --- Application Insights ----------------------------------------------------
 Write-Step "Application Insights '$appInsights' ..."
@@ -205,8 +208,6 @@ az functionapp config appsettings set `
         "CounterListName=$CounterListName" `
         "WebhookClientState=$webhookClientState" `
         "GraphSubscriptionClientState=$graphClientState" `
-        "StorageConnectionString=$storageConn" `
-        "StateTableName=WebhookState" `
         "UploadEventsQueue=upload-events" `
     --output none
 Write-Ok "App Settings gesetzt"
@@ -224,8 +225,10 @@ Write-Host ""
 Write-Host "Naechste Schritte:" -ForegroundColor Yellow
 Write-Host "  1. MI auf Site berechtigen (Best Practice):"
 Write-Host "       ./infra/grant-sites-selected.ps1 -FunctionAppName $functionApp -SiteUrl $SiteUrl -ResourceGroup $ResourceGroup"
-Write-Host "  2. Function-Code deployen (z.B. via 'func azure functionapp publish $functionApp' oder ZIP-Deploy)."
-Write-Host "  3. Webhook/Graph-Subscription registrieren (siehe ./infra/register-*.ps1)."
+Write-Host "  2. Module buendeln (Flex Consumption unterstuetzt KEINE Managed Dependencies):"
+Write-Host "       pwsh -NoProfile -File ./infra/restore-modules.ps1"
+Write-Host "  3. Function-Code deployen: 'func azure functionapp publish $functionApp --powershell'."
+Write-Host "  4. Webhook/Graph-Subscription registrieren (siehe ./infra/register-*.ps1)."
 
 # Werte in einer JSON-Datei für nachfolgende Skripte ablegen
 $outputFile = Join-Path $PSScriptRoot ".deployment-output.json"

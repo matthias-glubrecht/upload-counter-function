@@ -22,7 +22,7 @@ flowchart TB
         AI[Application Insights]
         SA[Storage Account]
         Q[(Queue<br/>upload-events)]
-        T[(Table<br/>WebhookState)]
+        B[(Blob<br/>state/changetoken.txt)]
     end
 
     FA -. nutzt .-> MI
@@ -31,11 +31,11 @@ flowchart TB
     SP_PERM -. gilt für .-> LIB
     SP_PERM -. gilt für .-> LIST
     FA -- liest/schreibt --> Q
-    FA -- liest/schreibt --> T
+    FA -- liest/schreibt --> B
     FA -- Telemetrie --> AI
     FA <-- PnP/Graph --> SPO
     SA -. enthält .-> Q
-    SA -. enthält .-> T
+    SA -. enthält .-> B
 ```
 
 ## Datenfluss — SharePoint-Webhook (Variante A)
@@ -49,7 +49,7 @@ sequenceDiagram
     participant WHR as WebhookReceiver
     participant Q as Storage Queue
     participant PROC as ProcessUpload
-    participant T as State Table
+    participant B as State Blob
     participant SPAPI as SP-REST API
     participant LIST as UploadCounters
 
@@ -60,13 +60,13 @@ sequenceDiagram
     WHR->>Q: Enqueue { source:'webhook', listId }
     WHR-->>SP: 200 OK (< 1 s)
     Q->>PROC: Trigger
-    PROC->>T: Get-LastChangeToken
-    PROC->>SPAPI: Get-PnPChanges (mit Token)
+    PROC->>B: TokenIn lesen (Blob-Binding)
+    PROC->>SPAPI: List.GetChanges(ChangeQuery) via CSOM
     SPAPI-->>PROC: Liste neuer Add-Changes
     PROC->>SPAPI: Get-PnPListItem (Author)
     SPAPI-->>PROC: Author.Email
     PROC->>LIST: Insert-or-Update Counter
-    PROC->>T: Set-LastChangeToken
+    PROC->>B: TokenOut schreiben (Blob-Binding)
 ```
 
 ## Datenfluss — Graph Change Notification (Variante B)
@@ -127,13 +127,14 @@ Das ChangeLog-Verfahren stellt sicher, dass wir **kein Event doppelt verarbeiten
 - der Webhook-Service dieselbe Notification re-tried (passiert beim 5xx vom Receiver),
 - der Queue-Trigger eine Message wegen Worker-Crash erneut zustellt.
 
-Schema in der Tabelle:
+Persistenz des Tokens:
 
-```
-PartitionKey="library", RowKey=<libraryGuid>, ChangeToken="<sp token>", UpdatedAt="<iso>"
-```
+Der zuletzt verarbeitete ChangeToken wird als reiner String im Blob `state/changetoken.txt`
+abgelegt — über ein Input-/Output-Blob-Binding des Function-Hosts (`TokenIn`/`TokenOut`),
+nicht über eigenen Storage-SDK-Code. Beim allerersten Lauf existiert das Blob noch nicht,
+weshalb `TokenIn` dann `$null` ist.
 
-Im Worst-Case (Token verloren / Tabelle gelöscht) startet der nächste Lauf ohne Token → SharePoint liefert dann den **gesamten** ChangeLog der Library. Bei einer leeren Workshop-Library ist das harmlos; in Produktion würde man entweder den Token aus einem Backup einspielen oder einen "Anfangs-Token = jetzt" setzen.
+Im Worst-Case (Token verloren / Blob gelöscht) startet der nächste Lauf ohne Token → SharePoint liefert dann den **gesamten** ChangeLog der Library. Bei einer leeren Workshop-Library ist das harmlos; in Produktion würde man entweder den Token aus einem Backup einspielen oder einen "Anfangs-Token = jetzt" setzen.
 
 ## Sicherheitsmodell
 
@@ -143,7 +144,7 @@ Im Worst-Case (Token verloren / Tabelle gelöscht) startet der nächste Lauf ohn
 | WebhookReceiver          | `authLevel: anonymous` + `clientState`-Shared-Secret | SP-Webhooks unterstützen kein anderes Modell      |
 | GraphNotificationReceiver | `authLevel: anonymous` + `clientState`-Shared-Secret | analog                                            |
 | FlowEndpoint             | `authLevel: function` (Function-Key in URL)         | Für Workshop OK; Produktion: Easy Auth + Entra ID |
-| Storage Queue / Table    | `AzureWebJobsStorage` Connection-String             | Liegt in App Settings, idealerweise via Key Vault |
+| Storage Queue / Blob     | `AzureWebJobsStorage` Connection-String             | Liegt in App Settings, idealerweise via Key Vault |
 
 ## Trade-off-Tabelle
 
@@ -151,7 +152,7 @@ Im Worst-Case (Token verloren / Tabelle gelöscht) startet der nächste Lauf ohn
 | -------------------------- | ------------------------ | -------------------------- | ------------------------------------------------------- |
 | Sprache                    | PowerShell               | C# / TypeScript            | Zielgruppe kommt aus SP-on-prem-PowerShell-Welt         |
 | Plan                       | Flex Consumption         | Y1 (Classic) / Premium     | Microsoft-Empfehlung 2026 (Linux), schnellere Skalierung, Always-Ready entschärft Cold-Start |
-| State                      | Azure Table Storage      | Cosmos DB / SP-Liste       | Inklusive im Storage Account; latenzarm                 |
+| State                      | Azure Blob Storage       | Cosmos DB / SP-Liste       | Inklusive im Storage Account; latenzarm                 |
 | Provisioning               | PnP Site Template (XML)  | Bicep / Imperativ          | Deklarativ, idempotent, gut zum Erklären                |
 | Auth Function → SP         | Managed Identity         | Cert-basiert / Client Secret | Keine Secrets, kein Rotation-Aufwand                  |
 | Permission-Modell          | `Sites.Selected`         | `Sites.FullControl.All`    | Least Privilege; Anti-Pattern wird im Lab demonstriert  |

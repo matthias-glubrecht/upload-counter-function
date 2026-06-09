@@ -14,7 +14,7 @@
       },
       "SiteAddress": {
         "type": "String",
-        "defaultValue": "https://contoso.sharepoint.com/sites/workshop"
+        "defaultValue": "https://notforsale.sharepoint.com/sites/workshop"
       },
       "LibraryName": {
         "type": "String",
@@ -47,7 +47,7 @@
           "uri": "@parameters('FunctionUrl')",
           "headers": { "Content-Type": "application/json" },
           "body": {
-            "userUpn":         "@triggerOutputs()?['body/Author/Email']",
+            "userUpn":         "@triggerOutputs()?['body/Author/DisplayName']",
             "userDisplayName": "@triggerOutputs()?['body/Author/DisplayName']",
             "uploadTime":      "@triggerOutputs()?['body/Created']"
           }

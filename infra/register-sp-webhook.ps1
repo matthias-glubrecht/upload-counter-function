@@ -29,7 +29,7 @@
     (Public Client mit Redirect-URI http://localhost).
 
 .EXAMPLE
-    ./register-sp-webhook.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    ./register-sp-webhook.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
                               -ClientId 11111111-2222-3333-4444-555555555555 `
                               -FunctionAppName func-wsupld-abc123 `
                               -ResourceGroup rg-workshop
@@ -61,7 +61,18 @@ if (-not $clientState) { throw "App Setting 'WebhookClientState' nicht gesetzt."
 
 # --- Notification-URL bauen --------------------------------------------------
 # WebhookReceiver hat authLevel=anonymous → kein ?code= noetig.
-$notificationUrl = "https://$FunctionAppName.azurewebsites.net/api/WebhookReceiver"
+# WICHTIG: Den DEFAULT-HOSTNAME aus Azure lesen statt "$FunctionAppName.azurewebsites.net"
+# anzunehmen — auf Flex Consumption enthaelt der Host einen Regional-/Hash-Suffix
+# (z.B. func-wsupload-cpchfbcqe5e6f5c5.westeurope-01.azurewebsites.net).
+# Hinweis: 'az functionapp show' liefert auf Flex Consumption teils leere Felder,
+# daher ueber 'az resource show' die Site-Properties lesen.
+$defaultHostName = az resource show `
+                      --name $FunctionAppName `
+                      --resource-group $ResourceGroup `
+                      --resource-type "Microsoft.Web/sites" `
+                      --query "properties.defaultHostName" -o tsv
+if (-not $defaultHostName) { throw "Konnte defaultHostName der Function App '$FunctionAppName' nicht ermitteln." }
+$notificationUrl = "https://$defaultHostName/api/WebhookReceiver"
 Write-Ok "NotificationUrl: $notificationUrl"
 
 # --- Library-ID ermitteln ----------------------------------------------------
@@ -71,7 +82,10 @@ $list = Get-PnPList -Identity $LibraryName -ErrorAction Stop
 if (-not $list) { throw "Bibliothek '$LibraryName' nicht gefunden." }
 
 # --- Subscription anlegen ----------------------------------------------------
-$expiration = (Get-Date).ToUniversalTime().AddMonths(6).AddDays(-1).ToString('o')
+# SharePoint erlaubt maximal ~180 Tage in der Zukunft. "6 Monate minus 1 Tag"
+# kann je nach Monatslaenge knapp ueber dem Limit liegen (z.B. 182 Tage) und
+# wird dann abgelehnt. Daher konservativ 179 Tage.
+$expiration = (Get-Date).ToUniversalTime().AddDays(179).ToString('o')
 
 Write-Step "Lege Webhook-Subscription an (expiration=$expiration) ..."
 $sub = Add-PnPWebhookSubscription `

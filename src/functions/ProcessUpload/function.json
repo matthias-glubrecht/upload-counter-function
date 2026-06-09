@@ -6,6 +6,20 @@
       "direction": "in",
       "queueName": "upload-events",
       "connection": "AzureWebJobsStorage"
+    },
+    {
+      "name": "TokenIn",
+      "type": "blob",
+      "direction": "in",
+      "path": "state/changetoken.txt",
+      "connection": "AzureWebJobsStorage"
+    },
+    {
+      "name": "TokenOut",
+      "type": "blob",
+      "direction": "out",
+      "path": "state/changetoken.txt",
+      "connection": "AzureWebJobsStorage"
     }
   ]
 }

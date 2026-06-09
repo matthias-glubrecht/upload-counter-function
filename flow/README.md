@@ -37,11 +37,12 @@ flowchart LR
    - **Body:** (über *Insert dynamic value* aus Trigger-Outputs)
      ```json
      {
-       "userUpn":         "@{triggerOutputs()?['body/Author/Email']}",
+       "userUpn":         "@{triggerOutputs()?['body/Author/DisplayName']}",
        "userDisplayName": "@{triggerOutputs()?['body/Author/DisplayName']}",
        "uploadTime":      "@{triggerOutputs()?['body/Created']}"
      }
      ```
+     > **Hinweis:** Als `userUpn` wird bewusst der **Anzeigename** (`Author/DisplayName`) verwendet, nicht `Author/Email`. Reine Cloud-/Gastkonten haben oft kein `mail`-Attribut — `Author/Email` wäre dann leer, und `FlowEndpoint` würde die Anfrage mit `BadRequest` ablehnen (Pflichtfeld `userUpn`). Der Anzeigename ist immer gefüllt. Das entspricht der Identitäts-Logik in `ProcessUpload`.
 4. **Speichern → Testen** mit „Manually" → Datei in der Bibliothek hochladen → Run sollte grün durchlaufen → Counter in `UploadCounters` ist aktualisiert.
 
 ## Sicherheit

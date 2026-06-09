@@ -40,7 +40,7 @@ flowchart LR
 
     subgraph Storage[Storage Account]
         Q[(Queue<br/>upload-events)]
-        T[(Table<br/>WebhookState)]
+        B[(Blob<br/>state/changetoken.txt)]
     end
 
     LIB -- ändert sich --> WH --> WHR
@@ -50,7 +50,7 @@ flowchart LR
     WHR --> Q
     GNR --> Q
     Q --> PROC
-    PROC <-- ChangeToken --> T
+    PROC <-- ChangeToken --> B
     PROC -- liest Author --> LIB
     FLE -- aktualisiert --> LIST
     PROC -- aktualisiert --> LIST
@@ -74,9 +74,10 @@ upload-counter-function/
 │   ├── portal-walkthrough.md                # Setup im Azure Portal (Alternative zu Skripten)
 │   └── lab-enrichment.md                    # Optionale Live-Coding-Erweiterung (Graph-Lookup)
 ├── infra/
-│   ├── deploy.ps1                           # Az-CLI: RG, Storage, Function App, MI, Queue, Table
+│   ├── deploy.ps1                           # Az-CLI: RG, Storage, Function App, MI, Queue, Blob
 │   ├── grant-sites-selected.ps1             # MI auf eine Site berechtigen (Best Practice)
 │   ├── grant-sites-fullcontrol.ps1          # Anti-Pattern (mit dicker Warnung)
+│   ├── show-sites-permissions.ps1           # Vergebene Sites.Selected-Permissions anzeigen (nur lesend)
 │   ├── register-sp-webhook.ps1              # SP-Webhook auf Library registrieren
 │   └── register-graph-subscription.ps1      # Graph-Subscription auf Drive registrieren
 ├── provisioning/
@@ -91,7 +92,6 @@ upload-counter-function/
     ├── profile.ps1
     ├── Modules/
     │   ├── PnPConnection.psm1               # Connect-PnPOnline -ManagedIdentity
-    │   ├── StateStore.psm1                  # ChangeToken in Table Storage
     │   └── CounterUpdater.psm1              # Idempotenter Counter-Update in Liste
     ├── WebhookReceiver/                     # Variante A: SP-Webhook → Queue
     ├── GraphNotificationReceiver/           # Variante B: Graph Notification → Queue
@@ -148,7 +148,7 @@ Schnellüberblick:
 
 1. **Provisionieren:** SharePoint-Library + Counter-Liste anlegen
    ```pwsh
-    ./provisioning/apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop -ClientId <entra-app-client-id>
+    ./provisioning/apply-template.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop -ClientId <entra-app-client-id>
    ```
 2. **Azure deployen:** Function App + Storage + Managed Identity
    ```pwsh

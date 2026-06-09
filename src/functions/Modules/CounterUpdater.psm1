@@ -47,9 +47,11 @@ function Update-UploadCounter {
 </View>
 "@
 
-    $existing = Get-PnPListItem -List $CounterListName -Query $caml -ErrorAction Stop
+    # @(...) erzwingt ein Array: ein einzelnes Get-PnPListItem-Resultat ist KEIN
+    # Array, daher wuerde $existing.Count / $existing[0] unter Set-StrictMode werfen.
+    $existing = @(Get-PnPListItem -List $CounterListName -Query $caml -ErrorAction Stop)
 
-    if ($existing -and $existing.Count -gt 0) {
+    if ($existing.Count -gt 0) {
         $item       = $existing[0]
         $currentVal = $item['UploadCount']
         if ($null -eq $currentVal) { $currentVal = 0 }

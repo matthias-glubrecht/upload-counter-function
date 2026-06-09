@@ -62,6 +62,14 @@ Write-Host ""
 function Write-Step { param($Msg) Write-Host "==> $Msg" -ForegroundColor Cyan }
 function Write-Ok   { param($Msg) Write-Host "    [OK] $Msg" -ForegroundColor Green }
 
+# PnP.PowerShell und Microsoft.Graph bringen INKOMPATIBLE Versionen von
+# Microsoft.Identity.Client.dll mit. Pro .NET-Session kann nur eine geladen
+# sein - ist PnP bereits geladen, scheitert Connect-MgGraph mit
+# "Could not load type 'IMsalSFHttpClientFactory'". Darum frueh abbrechen.
+if (Get-Module -Name 'PnP.PowerShell') {
+    throw "PnP.PowerShell ist in dieser Session geladen - das verursacht einen Assembly-Konflikt mit Microsoft.Graph. Bitte dieses Skript in einer FRISCHEN PowerShell-Session ausfuehren, z.B.: pwsh -NoProfile -File '$PSCommandPath' ..."
+}
+
 Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
 Import-Module Microsoft.Graph.Applications   -ErrorAction Stop
 

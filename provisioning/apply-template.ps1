@@ -12,7 +12,7 @@
     verwenden.
 
 .PARAMETER SiteUrl
-    Vollständige URL der Ziel-SharePoint-Site (z.B. https://contoso.sharepoint.com/sites/workshop).
+    Vollständige URL der Ziel-SharePoint-Site (z.B. https://notforsale.sharepoint.com/sites/workshop).
 
 .PARAMETER ClientId
     Application (Client) ID einer Entra-App-Reg im Tenant, die als Public Client
@@ -33,11 +33,11 @@
     Dieser Wert muss später als App Setting "CounterListName" in der Function App gesetzt werden.
 
 .EXAMPLE
-    ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    ./apply-template.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
                         -ClientId 11111111-2222-3333-4444-555555555555
 
 .EXAMPLE
-    ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/team42 `
+    ./apply-template.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/team42 `
                         -ClientId 11111111-2222-3333-4444-555555555555 `
                         -LibraryTitle "Vertragsdokumente" `
                         -CounterListTitle "VertragsUploadStats"

@@ -11,14 +11,6 @@ Get-ChildItem -Path $moduleRoot -Filter '*.psm1' -ErrorAction SilentlyContinue |
     Import-Module $_.FullName -Force
 }
 
-# Wenn die System-MI vorhanden ist, gleich Az PowerShell anmelden — wird
-# fuer Storage-Operationen (Table/Queue) nicht zwingend gebraucht (wir nutzen
-# Connection-String), aber praktisch fuer Diagnose / Erweiterungen.
-if ($env:MSI_SECRET) {
-    try {
-        Disable-AzContextAutosave -Scope Process | Out-Null
-        Connect-AzAccount -Identity -ErrorAction Stop | Out-Null
-    } catch {
-        Write-Warning "Az-Login mit MI fehlgeschlagen: $($_.Exception.Message)"
-    }
-}
+# Hinweis: Es ist KEIN Az-Login noetig. SharePoint-Zugriff laeuft ueber
+# PnP.PowerShell mit Managed Identity (Connect-ToSharePoint), und der
+# ChangeToken wird ueber ein Blob-Binding des Hosts persistiert.

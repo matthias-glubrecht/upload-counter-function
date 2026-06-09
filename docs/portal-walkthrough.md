@@ -28,7 +28,7 @@ Nach Anlage:
 7. *Queues* → *+ Queue* → Name `upload-events`.
 ![Storage Queue](bilder/portal-03.png)
 
-8. *Tables* → *+ Table* → Name `WebhookState`.
+8. *Container* → *+ Container* → Name `state` (nimmt das Blob `changetoken.txt` für die ChangeToken-Persistenz auf; das Output-Binding würde ihn sonst beim ersten Lauf selbst anlegen).
 
 
 ## 3. Application Insights
@@ -88,13 +88,11 @@ Function App → *Settings → Environment variables → App settings* → *+ Ad
 
 | Name                          | Wert                                                                |
 | ----------------------------- | ------------------------------------------------------------------- |
-| `SiteUrl`                     | `https://contoso.sharepoint.com/sites/workshop`                     |
+| `SiteUrl`                     | `https://notforsale.sharepoint.com/sites/workshop`                  |
 | `LibraryName`                 | `WorkshopUploads`                                                   |
 | `CounterListName`             | `UploadCounters`                                                    |
-| `WebhookClientState`          | beliebige neue GUID                                                 |
-| `GraphSubscriptionClientState`| beliebige neue GUID                                                 |
-| `StorageConnectionString`     | Connection-String des Storage Accounts (aus *Access keys*)          |
-| `StateTableName`              | `WebhookState`                                                      |
+| `WebhookClientState`          | beliebige neue GUID    ([Guid]::NewGuid())                          |
+| `GraphSubscriptionClientState`| beliebige neue GUID    ([Guid]::NewGuid())                          |
 | `UploadEventsQueue`           | `upload-events`                                                     |
 
 → *Apply* → Function App neu starten.
@@ -121,11 +119,13 @@ New-MgServicePrincipalAppRoleAssignment `
 
 ```pwsh
 $site = Invoke-MgGraphRequest -Method GET `
-    -Uri 'https://graph.microsoft.com/v1.0/sites/contoso.sharepoint.com:/sites/workshop'
+    -Uri 'https://graph.microsoft.com/v1.0/sites/notforsale.sharepoint.com:/sites/workshop'
 
 $body = @{
     roles = @('write')
-    grantedToIdentitiesV2 = @(@{
+    # Im POST-Body heisst das Feld "grantedToIdentities" (nicht ...V2).
+    # ...V2 ist nur im Response-Body gueltig; im Request fuehrt es zu HTTP 400.
+    grantedToIdentities = @(@{
         application = @{
             id          = (Get-MgServicePrincipal -ServicePrincipalId $miPrincipalId).AppId
             displayName = 'func-wsupld-XYZ'

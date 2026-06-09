@@ -15,7 +15,7 @@
          - LastUpload    (DateTime, Datum + Uhrzeit)
 
   Anwendung:
-      ./apply-template.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop
+      ./apply-template.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop
 
   Token-Hinweis: Die Library- und Listennamen sind über Parameter im
   Apply-Skript überschreibbar; das Template selbst bleibt unverändert
@@ -82,12 +82,6 @@
                 Required="FALSE"
                 Group="Workshop" />
           </pnp:Fields>
-
-          <pnp:FieldRefs>
-            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F11}" Name="DisplayName" />
-            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F12}" Name="UploadCount" />
-            <pnp:FieldRef ID="{B6F8B6B0-3F5E-4C2C-8E7F-1B0E2C8A8F13}" Name="LastUpload" />
-          </pnp:FieldRefs>
 
           <pnp:Views>
             <View Name="AlleUploader"

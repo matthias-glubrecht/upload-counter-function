@@ -85,7 +85,7 @@ Wir legen eine Document Library `WorkshopUploads` und eine Counter-Liste `Upload
 cd .\provisioning
 
 ./apply-template.ps1 `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
     -ClientId 11111111-2222-3333-4444-555555555555
 ```
 
@@ -102,7 +102,7 @@ az login
     -ResourceGroup rg-workshop `
     -Location westeurope `
     -BaseName wsupld `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop
+    -SiteUrl https://notforsale.sharepoint.com/sites/workshop
 ```
 
 Das Skript schreibt am Ende eine `infra/.deployment-output.json` mit allen abgeleiteten Namen — diese Datei wird in den nächsten Schritten verwendet.
@@ -122,7 +122,7 @@ az functionapp show --name <functionAppName> --resource-group rg-workshop --quer
 ./grant-sites-selected.ps1 `
     -FunctionAppName func-wsupld-<hash> `
     -ResourceGroup rg-workshop `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop
+    -SiteUrl https://notforsale.sharepoint.com/sites/workshop
 ```
 
 Das Skript:
@@ -139,11 +139,26 @@ Get-MgServicePrincipalAppRoleAssignment -ServicePrincipalId $miId | Select AppRo
 # → Sollte 'Sites.Selected' enthalten.
 ```
 
+**Alle vergebenen Site-Permissions anzeigen (nur lesend):**
+```pwsh
+./show-sites-permissions.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop
+# → Tabelle mit Identitaet, AppId und Rolle(n) aller berechtigten Application-Identitaeten.
+```
+
 ## 4. Function-Code deployen
 
-```pwsh
-cd ..\src\functions
+> **Wichtig (Flex Consumption / Linux):** Auf dem **Flex-Consumption**-Plan werden
+> *Managed Dependencies* (Auto-Download via `requirements.psd1`) **nicht** unterstützt.
+> Das benötigte Modul (PnP.PowerShell — die einzige Laufzeit-Abhängigkeit) muss
+> deshalb **mit dem App-Inhalt** ausgeliefert werden. Das Skript `infra/restore-modules.ps1`
+> befüllt dafür den Ordner `src/functions/Modules` per `Save-Module`.
 
+```pwsh
+# 4a. Module einmalig in src/functions/Modules befüllen (~150 MB, dauert ein paar Minuten):
+pwsh -NoProfile -File .\infra\restore-modules.ps1
+
+# 4b. Deployen (Package enthält jetzt die Module):
+cd ..\src\functions
 func azure functionapp publish func-wsupld-<hash> --powershell
 ```
 
@@ -155,7 +170,17 @@ func azure functionapp publish func-wsupld-<hash> --powershell
 - `ProcessUpload`
 - `RenewSubscriptions`
 
-Der erste Cold-Start kann 30–60 s dauern (Managed-Dependencies-Installation).
+Der erste Cold-Start kann 30–60 s dauern (Worker lädt die gebündelten Module).
+
+**Schnelltest (ohne SharePoint):** Der `WebhookReceiver` beantwortet einen
+Validation-Handshake. Ein **POST** mit `?validationtoken=...` muss `200` + Echo liefern:
+
+```pwsh
+$base = 'https://func-wsupld-<hash>.westeurope-01.azurewebsites.net'
+Invoke-WebRequest -Uri "$base/api/webhookreceiver?validationtoken=ping" -Method POST |
+    Select-Object StatusCode, Content
+# → StatusCode 200, Content 'ping'   (ein GET im Browser ergibt 404 — die Function akzeptiert nur POST!)
+```
 
 ## 5. Variante A — SharePoint-Webhook
 
@@ -163,7 +188,7 @@ Der erste Cold-Start kann 30–60 s dauern (Managed-Dependencies-Installation).
 cd ..\..\infra
 
 ./register-sp-webhook.ps1 `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
     -ClientId 11111111-2222-3333-4444-555555555555 `
     -FunctionAppName func-wsupld-<hash> `
     -ResourceGroup rg-workshop
@@ -188,7 +213,7 @@ Das Skript ruft `Add-PnPWebhookSubscription` auf, SharePoint validiert die `noti
 
 ```pwsh
 ./register-graph-subscription.ps1 `
-    -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
     -FunctionAppName func-wsupld-<hash> `
     -ResourceGroup rg-workshop
 ```
@@ -281,5 +306,5 @@ PnP-/Graph-AppRole-Assignments verschwinden mit dem Service Principal automatisc
 | Webhook-Registrierung schlägt mit 400 fehl | NotificationUrl nicht erreichbar in 5 s (Cold-Start) | In Flex Consumption eine **Always Ready Instance** konfigurieren: Function App → *Scale and concurrency* → *Always Ready instances* → Gruppe `http` = 1. Danach Registrierung wiederholen. |
 | `Connect-PnPOnline -ManagedIdentity` 401 | `Sites.Selected` nicht zugewiesen oder Site-Permission fehlt | Schritt 3 erneut ausführen                  |
 | Counter wird nicht aktualisiert      | `ProcessUpload` Queue-Trigger feuert nicht        | Storage-Queue im Portal prüfen, Poison-Queue checken         |
-| `Get-PnPChanges` findet nichts       | ChangeToken zu jung oder Library-ID falsch        | Table `WebhookState` löschen → erstmaliger Lauf re-startet  |
+| ChangeLog liefert nichts             | ChangeToken zu jung oder Library-ID falsch        | Blob `state/changetoken.txt` löschen → erstmaliger Lauf re-startet |
 | Counter-Wert unsinnig hoch           | Mehrere Trigger-Varianten gleichzeitig aktiv      | Nur eine Variante registriert lassen                        |

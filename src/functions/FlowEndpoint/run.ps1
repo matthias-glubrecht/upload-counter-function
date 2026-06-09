@@ -9,7 +9,7 @@
 #
 # Erwartete JSON-Payload (POST Body):
 #   {
-#     "userUpn":         "alice@contoso.com",   (Pflicht)
+#     "userUpn":         "alice@notforsale.com",   (Pflicht)
 #     "userDisplayName": "Alice Adams",          (optional, Anzeige)
 #     "uploadTime":      "2026-05-08T12:34:56Z"  (optional, Default = jetzt)
 #   }

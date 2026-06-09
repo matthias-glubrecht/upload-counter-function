@@ -12,6 +12,11 @@ __pycache__/
 # Deployment-Artefakte
 infra/.deployment-output.json
 
+# Gebuendelte PowerShell-Module (per infra/restore-modules.ps1 heruntergeladen).
+# Werden mit dem App-Inhalt deployt, gehoeren aber nicht ins Repo.
+# Die eigenen Helper-Module (*.psm1) bleiben hingegen versioniert.
+src/functions/Modules/PnP.PowerShell/
+
 # Trainer-internes Material (Mailtexte, Sprechernotizen, Hausaufgaben-Drafts).
 # Liegt seit dem Verzeichnis-Umbau ausserhalb dieses Repos unter
 # ..\_internal (eigenes privates Repo upload-counter-function-trainer),

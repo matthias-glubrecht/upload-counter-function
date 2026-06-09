@@ -240,7 +240,7 @@ func azure functionapp publish func-wsupload
 
 Danach: Datei in `WorkshopUploads` hochladen → 30 Sekunden warten → Library-View neu laden → Spalte `Department` ist gefüllt.
 
-**Parallel im zweiten Browser-Tab:** App Insights → *Transactions search* → die Operation aufrufen, dort sieht man jetzt **vier** Dependencies: zwei zu SharePoint (Counter + Item-Update), eine zu Graph (`/users/{upn}`), eine zum Storage-Table (ChangeToken).
+**Parallel im zweiten Browser-Tab:** App Insights → *Transactions search* → die Operation aufrufen, dort sieht man jetzt **drei** Dependencies: zwei zu SharePoint (Counter + Item-Update) und eine zu Graph (`/users/{upn}`). Die ChangeToken-Persistenz taucht bewusst *nicht* als Dependency auf — sie läuft über das Blob-Binding des Hosts (`state/changetoken.txt`), nicht über getrackten Storage-Code im Worker.
 
 ---
 
@@ -259,7 +259,7 @@ Danach: Datei in `WorkshopUploads` hochladen → 30 Sekunden warten → Library-
 2. Mit den Teilnehmer:innen das Mapping bauen:
    - `IDENTITY_ENDPOINT` → bleibt (anderer `resource`-Parameter, z. B. `api://<sap-app-id>`).
    - `User.Read.All` → andere AppRole, an der **SAP-App-Registration** zugewiesen (nicht Graph).
-   - `GET /v1.0/users/{upn}` → `GET https://sap-apim.contoso.com/employees/{upn}`.
+   - `GET /v1.0/users/{upn}` → `GET https://sap-apim.notforsale.com/employees/{upn}`.
    - `$user.department` → `$response.costCenter`.
    - `Set-PnPListItem -Values @{ Department = ... }` → `@{ CostCenter = ... }`.
 3. **Pointe:** Aus dem 35 Zeilen Enrichment-Code werden 35 Zeilen SAP-Enrichment-Code. Das Architektur-Pattern bleibt 1:1.

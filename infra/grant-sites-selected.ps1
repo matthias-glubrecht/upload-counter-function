@@ -26,7 +26,7 @@
     Resource Group der Function App.
 
 .PARAMETER SiteUrl
-    Vollständige URL der Ziel-Site, z.B. https://contoso.sharepoint.com/sites/workshop.
+    Vollständige URL der Ziel-Site, z.B. https://notforsale.sharepoint.com/sites/workshop.
 
 .PARAMETER Role
     "write" (Default) oder "read". Für unser Sample brauchen wir "write".
@@ -34,7 +34,7 @@
 .EXAMPLE
     ./grant-sites-selected.ps1 -FunctionAppName func-wsupld-abc123 `
                                -ResourceGroup rg-workshop `
-                               -SiteUrl https://contoso.sharepoint.com/sites/workshop
+                               -SiteUrl https://notforsale.sharepoint.com/sites/workshop
 #>
 [CmdletBinding()]
 param(
@@ -51,6 +51,14 @@ function Write-Ok   { param($Msg) Write-Host "    [OK] $Msg" -ForegroundColor Gr
 
 # --- Prerequisites -----------------------------------------------------------
 Write-Step "Prüfe Module und Anmeldung ..."
+
+# PnP.PowerShell und Microsoft.Graph bringen INKOMPATIBLE Versionen von
+# Microsoft.Identity.Client.dll mit. Pro .NET-Session kann nur eine geladen
+# sein - ist PnP bereits geladen, scheitert Connect-MgGraph mit
+# "Could not load type 'IMsalSFHttpClientFactory'". Darum frueh abbrechen.
+if (Get-Module -Name 'PnP.PowerShell') {
+    throw "PnP.PowerShell ist in dieser Session geladen - das verursacht einen Assembly-Konflikt mit Microsoft.Graph. Bitte dieses Skript in einer FRISCHEN PowerShell-Session ausfuehren, z.B.: pwsh -NoProfile -File '$PSCommandPath' ..."
+}
 foreach ($mod in @('Microsoft.Graph.Authentication','Microsoft.Graph.Applications','Microsoft.Graph.Sites')) {
     if (-not (Get-Module -ListAvailable -Name $mod)) {
         throw "Modul '$mod' nicht installiert. Installiere mit: Install-Module Microsoft.Graph -Scope CurrentUser"
@@ -148,8 +156,10 @@ if ($alreadyGranted) {
     # Für MI brauchen wir die App-ID (Client-ID), nicht die Object-ID des SP.
     $miSp = Get-MgServicePrincipal -ServicePrincipalId $miPrincipalId
     $body = @{
-        roles                  = @($Role)
-        grantedToIdentitiesV2  = @(
+        roles                = @($Role)
+        # Im POST-Body heißt das Feld "grantedToIdentities" (nicht ...V2).
+        # ...V2 ist nur im Response-Body gültig; im Request führt es zu HTTP 400 invalidRequest.
+        grantedToIdentities  = @(
             @{
                 application = @{
                     id          = $miSp.AppId

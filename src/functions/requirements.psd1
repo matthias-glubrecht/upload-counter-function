@@ -1,10 +1,10 @@
-# Managed Dependencies fuer die Function App.
-# Versionen sind absichtlich auf eine Major-Version "gepinnt" (z.B. '3.*'),
-# damit Bugfixes automatisch geladen werden, aber keine Breaking-Changes.
-
+# Managed Dependencies sind auf Flex Consumption (Linux) NICHT unterstuetzt
+# ("Managed Dependencies is not supported in Linux Consumption on Legion").
+# Deshalb werden die benoetigten Module stattdessen MIT dem App-Inhalt
+# ausgeliefert: Ordner ./Modules wird per infra/restore-modules.ps1 (Save-Module)
+# befuellt und ueber den automatisch gesetzten PSModulePath geladen.
+#   -> Modul: PnP.PowerShell 3.* (einziges Laufzeit-Modul; ChangeToken-
+#      Persistenz laeuft ueber ein Blob-Binding des Hosts, nicht ueber Az/AzTable).
+# Daher hier bewusst KEINE Modulreferenzen (sonst scheitert der Worker-Start).
 @{
-    'PnP.PowerShell'  = '3.*'
-    'Az.Accounts'     = '3.*'
-    'Az.Storage'      = '7.*'
-    'AzTable'         = '2.*'
 }

@@ -26,7 +26,7 @@
     Resource Group der Function App.
 
 .EXAMPLE
-    ./register-graph-subscription.ps1 -SiteUrl https://contoso.sharepoint.com/sites/workshop `
+    ./register-graph-subscription.ps1 -SiteUrl https://notforsale.sharepoint.com/sites/workshop `
                                       -FunctionAppName func-wsupld-abc123 `
                                       -ResourceGroup rg-workshop
 #>
@@ -42,6 +42,14 @@ $ErrorActionPreference = 'Stop'
 
 function Write-Step { param($Msg) Write-Host "==> $Msg" -ForegroundColor Cyan }
 function Write-Ok   { param($Msg) Write-Host "    [OK] $Msg" -ForegroundColor Green }
+
+# PnP.PowerShell und Microsoft.Graph bringen INKOMPATIBLE Versionen von
+# Microsoft.Identity.Client.dll mit. Pro .NET-Session kann nur eine geladen
+# sein - ist PnP bereits geladen, scheitert Connect-MgGraph mit
+# "Could not load type 'IMsalSFHttpClientFactory'". Darum frueh abbrechen.
+if (Get-Module -Name 'PnP.PowerShell') {
+    throw "PnP.PowerShell ist in dieser Session geladen - das verursacht einen Assembly-Konflikt mit Microsoft.Graph. Bitte dieses Skript in einer FRISCHEN PowerShell-Session ausfuehren, z.B.: pwsh -NoProfile -File '$PSCommandPath' ..."
+}
 
 Import-Module Microsoft.Graph.Authentication -ErrorAction Stop
 
@@ -67,7 +75,19 @@ if (-not $drive) { throw "Drive '$LibraryName' nicht gefunden." }
 Write-Ok "Drive-ID: $($drive.id)"
 
 # --- Subscription-Body bauen -------------------------------------------------
-$notificationUrl = "https://$FunctionAppName.azurewebsites.net/api/GraphNotificationReceiver"
+# WICHTIG (Flex Consumption): Der Hostname hat einen Hash-/Region-Suffix, z.B.
+#   func-wsupload-cpchfbcqe5e6f5c5.westeurope-01.azurewebsites.net
+# "$FunctionAppName.azurewebsites.net" existiert dann NICHT (DNS-unbekannt) ->
+# Graph kann die notificationUrl beim Validation-Handshake nicht erreichen und
+# lehnt die Subscription ab. Daher den ECHTEN defaultHostName auslesen.
+# ('az functionapp show' liefert auf Flex teils leere Felder -> 'az resource show'.)
+$defaultHostName = az resource show --name $FunctionAppName `
+                      --resource-group $ResourceGroup `
+                      --resource-type 'Microsoft.Web/sites' `
+                      --query 'properties.defaultHostName' -o tsv
+if (-not $defaultHostName) { throw "defaultHostName fuer '$FunctionAppName' konnte nicht ermittelt werden." }
+$notificationUrl = "https://$defaultHostName/api/GraphNotificationReceiver"
+Write-Ok "notificationUrl: $notificationUrl"
 $expiration      = (Get-Date).ToUniversalTime().AddDays(2).AddHours(23).ToString('o')
 
 $body = @{
