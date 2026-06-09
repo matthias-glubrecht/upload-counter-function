@@ -1,6 +1,6 @@
 # Workshop-Sample: Upload Counter Function
 
-> **Zielgruppe:** SharePoint-on-Premises-Entwickler:innen, die den Schritt nach Microsoft 365 / Azure machen.
+> **Zielgruppe:** SharePoint-Entwickler:innen mit On-Premises-Hintergrund, die ihre Erfahrung auf Microsoft 365 / Azure erweitern.
 >
 > **Lernziele:**
 >

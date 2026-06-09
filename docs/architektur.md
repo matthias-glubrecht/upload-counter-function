@@ -150,7 +150,7 @@ Im Worst-Case (Token verloren / Blob gelöscht) startet der nächste Lauf ohne T
 
 | Entscheidung               | Gewählt                  | Alternative                | Warum                                                   |
 | -------------------------- | ------------------------ | -------------------------- | ------------------------------------------------------- |
-| Sprache                    | PowerShell               | C# / TypeScript            | Zielgruppe kommt aus SP-on-prem-PowerShell-Welt         |
+| Sprache                    | PowerShell               | C# / TypeScript            | Zielgruppe ist mit PowerShell aus der SharePoint-on-premises-Administration vertraut |
 | Plan                       | Flex Consumption         | Y1 (Classic) / Premium     | Microsoft-Empfehlung 2026 (Linux), schnellere Skalierung, Always-Ready entschärft Cold-Start |
 | State                      | Azure Blob Storage       | Cosmos DB / SP-Liste       | Inklusive im Storage Account; latenzarm                 |
 | Provisioning               | PnP Site Template (XML)  | Bicep / Imperativ          | Deklarativ, idempotent, gut zum Erklären                |
